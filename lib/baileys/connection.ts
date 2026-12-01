@@ -1,4 +1,9 @@
-import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
+import makeWASocket, {
+  DisconnectReason,
+  useMultiFileAuthState,
+  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
+} from '@whiskeysockets/baileys';
 import type { ConnectionState, WAMessage, MessageUpsertType } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import QRCode from 'qrcode';
@@ -54,6 +59,30 @@ export function resetSession() {
 }
 
 async function resolveVersion() {
+  // WhatsApp Web's protocol version moves independently of Baileys releases.
+  // A stale Baileys version causes "405: Connection Failure", so prefer the
+  // live WA Web version (see WhiskeySockets/Baileys issue #2731).
+  const override = process.env.WHATSAPP_WEB_VERSION;
+  if (override) {
+    const parts = override.split('.').map(Number);
+    if (parts.length === 3 && parts.every((n) => Number.isInteger(n))) {
+      return parts as [number, number, number];
+    }
+    console.warn(`invalid WHATSAPP_WEB_VERSION="${override}", ignoring`);
+  }
+
+  try {
+    const result = await Promise.race([
+      fetchLatestWaWebVersion(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('fetchLatestWaWebVersion timed out')), 5000),
+      ),
+    ]);
+    return result.version;
+  } catch (e) {
+    console.warn('could not fetch latest WA Web version, falling back to Baileys version:', e);
+  }
+
   try {
     const result = await Promise.race([
       fetchLatestBaileysVersion(),

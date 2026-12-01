@@ -46,6 +46,7 @@ Environment variables required in hPanel:
 
 - `DATABASE_URL` (SQLite file path)
 - `WHATSAPP_AUTH_DIR`
+- optional `WHATSAPP_WEB_VERSION` — pin the WhatsApp Web protocol version (e.g. `2.3000.1056633114`). By default the app resolves the live WA Web version automatically; only set this if the live version lookup is unavailable.
 - `ADMIN_EMAIL`
 - `ADMIN_PASSWORD_HASH`
 - `ADMIN_SESSION_SECRET`
